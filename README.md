@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.png" alt="Drop Zone Ops icon" width="150">
+<img src="public_website/assets/icon.png" alt="Drop Zone Ops icon" width="150">
 
 # Drop Zone Ops
 
@@ -13,7 +13,7 @@ A visual, client-side playlist operations tool for assembling local and remote m
 [![M3U Export](https://img.shields.io/badge/output-M3U-4ff0c1?style=for-the-badge)](#m3u-output)
 [![OBS + VLC](https://img.shields.io/badge/playback-OBS%20%2B%20VLC-f6f6f6?style=for-the-badge)](#playback-targets)
 
-[Open the Builder](app.html) · [Read the Documentation](docs.html) · [View the Landing Page](index.html)
+[Open the Builder](https://dropzoneops.schwwaaa.net/app.html) · [Read the Documentation](https://dropzoneops.schwwaaa.net/docs.html) · [View the Landing Page](https://dropzoneops.schwwaaa.net)
 
 </div>
 
@@ -58,13 +58,13 @@ Most playlist tools either expose raw text, hide important path behavior, or ass
 
 ### Playlist Builder
 
-<img src="assets/dropzoneops-playlist-938.webp" alt="Drop Zone Ops playlist builder interface">
+<img src="public_website/assets/dropzoneops-playlist-938.webp" alt="Drop Zone Ops playlist builder interface">
 
 Build, reorder, tag, group, rename, and inspect playlist entries in one visual workspace.
 
 ### Commercial Injection
 
-<img src="assets/dropzoneops-comminjectiondetail-1440.webp" alt="Drop Zone Ops commercial injection interface">
+<img src="public_website/assets/dropzoneops-comminjectiondetail-1440.webp" alt="Drop Zone Ops commercial injection interface">
 
 Create a commercial library, define default break behavior, add position-specific overrides, assign pre/post bumpers, inspect the merged result, and update the active playlist.
 
@@ -72,14 +72,16 @@ Create a commercial library, define default break behavior, add position-specifi
 
 ## Run locally
 
-Drop Zone Ops is a static browser application.
+Drop Zone Ops is a static browser application. Everything the site serves is
+in `public_website/`. It's live at
+[dropzoneops.schwwaaa.net](https://dropzoneops.schwwaaa.net).
 
 ### Option 1 — open directly
 
 Open:
 
 ```text
-index.html
+public_website/index.html
 ```
 
 Then launch the builder from the landing page.
@@ -87,6 +89,10 @@ Then launch the builder from the landing page.
 ### Option 2 — use a local web server
 
 Python:
+
+```bash
+cd public_website
+```
 
 ```bash
 python3 -m http.server 8000
@@ -171,10 +177,11 @@ path,name,duration,tag,group
 https://media.example.com/ad.mp4,Soda Ad,0:30,commercial,ad-break-1
 ```
 
-A starter file is included:
+Durations can be `MM:SS`, `H:MM:SS` or plain seconds. A starter file is
+included:
 
 ```text
-playlist-template.csv
+public_website/playlist-template.csv
 ```
 
 ### JSON
@@ -201,7 +208,7 @@ playlist-template.csv
 A starter file is included:
 
 ```text
-playlist-template.json
+public_website/playlist-template.json
 ```
 
 ---
@@ -212,19 +219,26 @@ Drop Zone Ops exports Extended M3U.
 
 ```m3u
 #EXTM3U
-#EXTINF:1350 group-title="block-1" tvg-type="content",Episode 01
+#EXTINF:1350 tvg-type="content",Episode 01
 /Users/you/Videos/episode-01.mp4
-#EXTINF:30 group-title="ad-break-1" tvg-type="commercial",Soda Ad
+#EXTINF:30 tvg-type="commercial",Soda Ad
 https://media.example.com/ad.mp4
+#EXTINF:-1 tvg-type="content",Live stream
+https://media.example.com/live.m3u8
 ```
 
-The exported metadata preserves:
+Each entry keeps:
 
 - Display name
-- Duration
-- Content type
-- Group or block
+- Duration in seconds (`-1` when it isn't known, as Extended M3U expects)
+- Content type (`tvg-type`)
 - Local path or remote URL
+
+Groups and blocks are used while building the playlist; they aren't written
+into the M3U.
+
+The break injector can load an M3U back (including one exported here) and
+keeps each entry's duration and type.
 
 ---
 
@@ -268,11 +282,11 @@ The exported playlist must use paths that are valid on the machine running VLC o
 Drop Zone Ops intentionally uses a simple static architecture.
 
 ```text
-index.html   Landing page
-app.html     Playlist builder application
-docs.html    Full documentation
-site.js      Shared navigation and documentation interactions
-assets/      Icons, screenshots, and visual assets
+public_website/index.html   Landing page
+public_website/app.html     Playlist builder application
+public_website/docs.html    Full documentation
+public_website/site.js      Shared navigation and documentation interactions
+public_website/assets/      Icons, screenshots, and visual assets
 ```
 
 ### Runtime model
@@ -325,19 +339,20 @@ Folder-drop behavior can vary by browser because directory traversal depends on 
 
 ```text
 .
-├── index.html
-├── app.html
-├── docs.html
-├── site.js
-├── site.webmanifest
-├── playlist-template.csv
-├── playlist-template.json
-└── assets/
-    ├── icon.png
-    ├── bayhem-hero-art.png
-    ├── dropzone-icon/
-    ├── dropzoneops-playlist-938.webp
-    └── dropzoneops-comminjectiondetail-1440.webp
+├── README.md
+├── package.json            Test tooling only (the site has no dependencies)
+├── tests/smoke.mjs         Browser test (see Tests)
+├── wragler.jsonc           Cloudflare settings (see Deploy)
+└── public_website/         Everything the site serves
+    ├── index.html
+    ├── app.html
+    ├── docs.html
+    ├── site.css
+    ├── site.js
+    ├── site.webmanifest
+    ├── playlist-template.csv
+    ├── playlist-template.json
+    └── assets/             Icon, favicon, hero art, screenshots (WebP in several sizes)
 ```
 
 ---
@@ -353,14 +368,53 @@ There is no framework or dependency installation required.
 
 ```bash
 git clone https://github.com/schwwaaa/drop-zone-ops.git
-cd drop-zone-ops
+```
+
+```bash
+cd drop-zone-ops/public_website
+```
+
+```bash
 python3 -m http.server 8000
 ```
+
+## Tests
+
+`tests/smoke.mjs` opens the builder in headless Chrome and runs the
+documented workflow with the starter files:
+
+1. Import `playlist-template.csv`, then `playlist-template.json`: the item
+   count and runtime must match the files.
+2. Add a remote URL and export the M3U: each `#EXTINF` must carry the right
+   seconds and type, and the URL `-1`.
+3. Load that M3U into the break injector: durations and types must survive.
+
+It fails on any JavaScript error. You need Node.js 18+ and Google Chrome.
+From the repo root:
+
+```bash
+npm install
+```
+
+```bash
+npm test
+```
+
+Expected: every line starts with ✔, then `All Drop Zone Ops checks passed.`
+GitHub Actions runs the same on every push (`.github/workflows/ci.yml`).
+
+## Deploy
+
+Cloudflare serves `public_website/` as the worker `dropzoneops-website`. The
+settings file is named `wragler.jsonc`, a typo: Wrangler only reads
+`wrangler.jsonc`, so today deploys depend on the settings in Cloudflare's
+dashboard. Rename it only after checking those settings, or deploys could
+break.
 
 ### Good first contributions
 
 - Improve accessibility and keyboard behavior
-- Add browser regression tests
+- Extend the browser test (`tests/smoke.mjs`)
 - Expand import validation
 - Add more playlist transformation tools
 - Improve path portability between operating systems
@@ -419,24 +473,30 @@ The full manual includes:
 - Troubleshooting
 - Compatibility notes
 
-Open [`docs.html`](docs.html) for the complete guide.
+Open [the documentation](https://dropzoneops.schwwaaa.net/docs.html) for the complete guide.
 
 ---
 
 ## Project links
 
-- [Landing page](index.html)
-- [Playlist builder](app.html)
-- [Documentation](docs.html)
-- [CSV template](playlist-template.csv)
-- [JSON template](playlist-template.json)
+- [Landing page](https://dropzoneops.schwwaaa.net)
+- [Playlist builder](https://dropzoneops.schwwaaa.net/app.html)
+- [Documentation](https://dropzoneops.schwwaaa.net/docs.html)
+- [CSV template](public_website/playlist-template.csv)
+- [JSON template](public_website/playlist-template.json)
 
 ---
 
 <div align="center">
 
-<img src="assets/icon.png" alt="" width="72">
+<img src="public_website/assets/icon.png" alt="" width="72">
 
 **Drop files. Build playlists. Inject breaks. Hit play.**
 
 </div>
+
+## Licence
+
+No licence has been chosen yet, so all rights are reserved by schwwaaa. The
+tool itself is free to use at
+[dropzoneops.schwwaaa.net](https://dropzoneops.schwwaaa.net).

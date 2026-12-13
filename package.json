@@ -1,0 +1,11 @@
+{
+  "name": "drop-zone-ops",
+  "private": true,
+  "description": "Drop Zone Ops is a static site in public_website/; this only holds the automated browser test.",
+  "scripts": {
+    "test": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

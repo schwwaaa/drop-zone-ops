@@ -1,0 +1,13 @@
+{
+  "name": "Drop Zone Ops",
+  "short_name": "Drop Zone Ops",
+  "description": "Build broadcast-ready M3U playlists without touching a text editor.",
+  "start_url": "app.html",
+  "display": "standalone",
+  "background_color": "#080b10",
+  "theme_color": "#080b10",
+  "icons": [
+    { "src": "assets/favicon-32x32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "assets/icon.png", "sizes": "1024x1024", "type": "image/png" }
+  ]
+}

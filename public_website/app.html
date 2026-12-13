@@ -2162,7 +2162,7 @@
                         arr.forEach(item => addItem({
                             name: item.name || item.title || item.path?.split('/').pop() || 'untitled',
                             path: item.path || item.url || item.src || '',
-                            duration: Number(item.duration) || 0,
+                            duration: parseDur(String(item.duration ?? '')),
                             tag: item.tag || item.type || item.category || 'content',
                             group: item.group || item.block || ''
                         }));
@@ -2179,7 +2179,7 @@
                             addItem({
                                 name: obj.name || obj.title || obj.path?.split('/').pop() || 'untitled',
                                 path: obj.path || obj.url || obj.src || '',
-                                duration: Number(obj.duration) || 0,
+                                duration: parseDur(String(obj.duration ?? '')),
                                 tag: obj.tag || obj.type || obj.category || 'content',
                                 group: obj.group || obj.block || ''
                             });
@@ -2302,7 +2302,7 @@
     }
     const shown = playlist.slice(0, 6);
     shown.forEach(item => {
-      const dur = item.duration || 0;
+      const dur = item.duration > 0 ? item.duration : -1;
       const tvgP = item.tag ? ` tvg-type="${item.tag}"` : ' tvg-type="content"';
       preview += `<span class="ext-inf">#EXTINF:${dur}${tvgP},${escHtml(item.name)}</span>\n`;
       const pathCol = isRemoteUrl(item.path) ? 'var(--cyan)' : (item.path.includes('/') || item.path.includes('\\') ? 'var(--green)' : 'var(--orange)');
@@ -2414,7 +2414,7 @@
 
     let m3u = '#EXTM3U\n';
     playlist.forEach(item => {
-      const dur = item.duration || 0;
+      const dur = item.duration > 0 ? item.duration : -1; // -1 = unknown, per Extended M3U
       const tvgType = item.tag ? ` tvg-type="${item.tag}"` : ' tvg-type="content"';
       m3u += `#EXTINF:${dur}${tvgType},${item.name}\n`;
       m3u += `${item.path}\n`;
@@ -2522,14 +2522,18 @@
       } else {
         // Parse .m3u
         const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-        let curName = '';
+        let curName = '', curDur = 0, curTag = 'content';
         for (let i = 0; i < lines.length; i++) {
           if (lines[i].startsWith('#EXTINF')) {
             const match = lines[i].match(/,(.+)$/);
             curName = match ? match[1] : 'untitled';
+            const dur = lines[i].match(/^#EXTINF:\s*(-?[\d.]+)/);
+            curDur = dur && Number(dur[1]) > 0 ? Number(dur[1]) : 0;
+            const tag = lines[i].match(/tvg-type="([^"]*)"/);
+            curTag = tag && tag[1] ? tag[1] : 'content';
           } else if (!lines[i].startsWith('#')) {
-            items.push({ name: curName || lines[i].split('/').pop(), path: lines[i], duration: 0, tag: 'content', group: '' });
-            curName = '';
+            items.push({ name: curName || lines[i].split('/').pop(), path: lines[i], duration: curDur, tag: curTag, group: '' });
+            curName = ''; curDur = 0; curTag = 'content';
           }
         }
       }
